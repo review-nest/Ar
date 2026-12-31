@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reviews PDF</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--ink:#1f2556;--sub:#8b8fb3;--line:#e3e1f2;--a:#4f5fe8;--b:#7554e6;--card:#fffcf7}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:12px;color:var(--ink);background:#f4f1ea;min-height:100vh;padding:14px;display:flex;justify-content:center;align-items:flex-start}
+main{width:100%;max-width:400px;min-width:0}
+header{text-align:center;margin-bottom:10px}
+h1{font-size:23px;font-weight:800;letter-spacing:-.4px}
+header p{color:var(--a);font-size:12px}
+form,.card{background:var(--card);border:1px solid #ece8de;border-radius:22px;padding:14px;box-shadow:0 8px 22px rgba(80,70,140,.09)}
+.card{margin-top:10px;border-radius:18px}
+.steps{display:flex;list-style:none;text-align:center;font-size:10px;color:var(--sub);margin-bottom:10px}
+.steps li{flex:1;position:relative}
+.steps li+li::before{content:"";position:absolute;top:13px;right:calc(50% + 23px);width:calc(100% - 46px);height:3px;border-radius:3px;background:var(--line)}
+.steps i.fa-solid{display:flex;align-items:center;justify-content:center;width:30px;height:30px;margin:0 auto 4px;border-radius:50%;background:#eae8f8;color:var(--sub);font-size:12px}
+.steps li:first-child{color:var(--ink)}
+.steps li:first-child i.fa-solid{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;box-shadow:0 0 0 4px #e4e2fa}
+.field{margin-bottom:9px}
+label{display:flex;align-items:center;gap:7px;font-weight:700;margin-bottom:5px}
+label i.fa-solid{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:8px;background:linear-gradient(135deg,var(--a),var(--b));color:#fff;font-size:10px}
+input,select,textarea{display:block;width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:14px;padding:7px 12px}
+input,select{height:36px}
+textarea{height:52px;resize:vertical;line-height:1.4}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--a);border-color:transparent}
+::placeholder{color:#a3a6c6}
+small{display:block;font-size:10px;color:var(--sub);margin-top:3px;line-height:1.35}
+button{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:99px;font:inherit;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--a),var(--b));cursor:pointer}
+button:disabled{opacity:.7;cursor:progress}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#go{width:100%;height:40px;font-size:13px;box-shadow:0 7px 16px rgba(100,85,230,.28)}
+.arrow{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.2);font-size:10px}
+#go.busy i,#go.busy .arrow{display:none}
+#go.busy::before{content:"";width:18px;height:18px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:turn .8s infinite linear}
+.spin{animation:turn .8s infinite linear}
+@keyframes turn{to{transform:rotate(360deg)}}
+#status{text-align:center;font-weight:600;margin-top:10px}
+#status:empty{margin:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muted{color:var(--sub);font-size:13px}
+.count strong{font-size:22px;color:var(--a);margin-right:4px}
+#chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+#chips span{border:1px solid var(--line);border-radius:99px;padding:3px 9px;font-size:11px;overflow-wrap:anywhere}
+#results{min-width:0;overflow:hidden}
+button.mini{height:34px;padding:0 14px;font-size:13px;flex:none}
+#pdf{background:#d9434f}
+button.plain{width:32px;height:32px;margin-left:auto;background:none;color:inherit}
+#preview{width:520px;padding:22px 24px;font-size:15px}
+.apphead{justify-content:flex-start}
+.apphead img{width:40px;height:40px;border-radius:10px}
+.apphead h2{font-size:16px}
+.bar{margin-top:12px;padding:10px 0;border-block:1px dashed var(--line)}
+.review{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.who{display:flex;align-items:center;gap:10px}
+.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;overflow:hidden;flex:none}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.dot3{margin-left:auto}
+.stars-g{color:#01875f;letter-spacing:1px;margin-right:8px}
+.review p{margin:6px 0 10px;white-space:pre-wrap;line-height:1.5}
+.helpful{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub)}
+.helpful em{font-style:normal;border:1px solid var(--line);border-radius:99px;padding:2px 12px}
+.helpful button.mini{margin-left:auto;background:none;color:var(--ink);border:1px solid var(--line)}
+/* reference design */
+body{background:linear-gradient(155deg,#d3dbff 0%,#f0efff 35%,#eceeff 65%,#ddd4ff 100%);padding:12px;align-items:center}
+header p{font-size:12.5px}
+form{border:0;border-radius:22px;padding:15px 16px;background:#fdfdff;box-shadow:0 16px 36px rgba(90,90,200,.16)}
+.field{margin-bottom:10px}
+.two{display:block}
+label{font-size:12.5px;margin-bottom:6px}
+label i.fa-solid{width:20px;height:20px;border-radius:6px}
+input,select{height:33px;font-size:12px;border-radius:14px;padding:5px 13px}
+textarea{height:54px;font-size:12px;border-radius:14px;padding:9px 13px}
+small{font-size:10px}
+#go{height:37px;margin-top:2px}
+/* black & white */
+:root{--a:#111;--b:#111;--ink:#111;--sub:#666;--line:#dcdcdc;--card:#fff}
+body{background:#efefef}
+form{box-shadow:0 14px 32px rgba(0,0,0,.09)}
+.steps i.fa-solid{background:#ececec}
+.steps li:first-child i.fa-solid{box-shadow:0 0 0 4px #e2e2e2}
+header p,.count strong{color:#111}
+::placeholder{color:#999}
+#go{box-shadow:0 7px 16px rgba(0,0,0,.2)}
+.stars-g,#rt{color:#111}
+.avatar{filter:grayscale(1)}
+#pdf,#pdf.mini{background:#111;height:28px;padding:0 11px;font-size:11px;gap:5px}
+.helpful .acts{margin-left:auto;display:flex;gap:6px}
+.helpful .acts button.mini{margin:0;padding:0 10px}
+.saves{display:flex;gap:6px}
+#sheet{height:28px;padding:0 11px;font-size:11px;gap:5px;background:#fff;color:#111;border:1px solid #111}
+/* blue theme: light + dark */
+:root{--a:#2563eb;--b:#4f46e5;--ink:#172554;--sub:#64748b;--line:#dbe3f4;--card:#fff}
+body{background:linear-gradient(160deg,#dbeafe,#f4f7fd 45%,#e0e7ff)}
+header p,.count strong{color:#2563eb}
+.steps i.fa-solid{background:#e8eefc}
+.steps li:first-child i.fa-solid{box-shadow:0 0 0 4px #dbe6ff}
+#go{box-shadow:0 7px 16px rgba(37,99,235,.28)}
+.stars-g{color:#2563eb}
+.avatar{filter:none}
+#rt{color:var(--ink)}
+#pdf,#pdf.mini{background:#2563eb}
+#sheet{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#theme{position:fixed;top:10px;right:10px;z-index:5;width:34px;height:34px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.dark{color-scheme:dark;--ink:#e2e8f0;--sub:#94a3b8;--line:#2b3854;--card:#141c2f}
+.dark body{background:linear-gradient(160deg,#111c3a,#0b1020 45%,#17163a)}
+.dark header p,.dark .count strong,.dark .stars-g{color:#7aa7ff}
+.dark form,.dark .card{background:var(--card);border:1px solid var(--line)}
+.dark input,.dark select,.dark textarea{background:#0f1627;border-color:var(--line)}
+.dark .steps i.fa-solid{background:#1f2a45}
+.dark .steps li:first-child i.fa-solid{background:#2563eb;color:#fff;box-shadow:0 0 0 4px #1e3364}
+header{position:relative;padding:0 40px}
+#theme{position:absolute;top:0;right:0}
+.bar{flex-wrap:wrap}
+.copies{display:flex;gap:6px;margin-left:auto}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button id="theme" type="button"></button>
+    <h1>Review Finder</h1>
+    <p>Play Store review fetch</p>
+  </header>
+  <form id="f">
+    <ol class="steps">
+      <li><i class="fa-solid fa-link"></i>1 Add Link</li>
+      <li><i class="fa-solid fa-comment-dots"></i>2 Add Comment</li>
+      <li><i class="fa-solid fa-magnifying-glass"></i>3 Get Reviews</li>
+    </ol>
+    <div class="field"><label for="pk"><i class="fa-solid fa-link"></i>Application Package ID / URL</label>
+      <input id="pk" name="package" placeholder="e.g., com.example or https://play.google.com/store/apps/..." required>
+      <small>Enter the package ID or paste the full Play Store link.</small></div>
+    <div class="row two"><div class="field"><label for="dt"><i class="fa-solid fa-calendar"></i>Review Date</label>
+      <input id="dt" type="date" name="date" required>
+      <small>Select the target review publication date.</small>
+      </div><div class="field"><label for="rt"><i class="fa-solid fa-filter"></i>Filter Rating</label>
+      <select id="rt" name="rating"><option value="">★ All ratings</option><option value="5">★★★★★  5 Star</option><option value="4">★★★★☆  4 Star</option><option value="3">★★★☆☆  3 Star</option><option value="2">★★☆☆☆  2 Star</option><option value="1">★☆☆☆☆  1 Star</option></select>
+      <small>Show only a specific star rating.</small></div></div>
+    <div class="field"><label for="kw"><i class="fa-solid fa-magnifying-glass"></i>Search Keywords</label>
+      <textarea id="kw" name="keyword" rows="5" placeholder="e.g. refund, update, crash - 1 per line"></textarea>
+      <small>You can also paste your own comment here. Add one keyword or comment per line.</small></div>
+    <button id="go"><i class="fa-solid fa-wand-magic-sparkles"></i>Fetch Reviews<span class="arrow"><i class="fa-solid fa-arrow-right"></i></span></button>
+  </form>
+  <p id="status" role="status"></p>
+  <div id="results" hidden>
+    <div class="card"><div class="count"><strong id="count"></strong> reviews found</div><div id="chips"></div></div>
+    <div class="card row"><span>Save these reviews</span><span class="saves"><button id="sheet" class="mini" type="button"><i class="fa-solid fa-file-excel"></i>Sheet</button><button id="pdf" class="mini" type="button"><i class="fa-solid fa-file-pdf"></i><span>Save PDF</span></button></span></div>
+    <div class="card" id="preview">
+      <div class="row apphead"><img id="appicon" alt=""><div><h2 id="appname"></h2><span class="muted">Ratings and reviews</span></div><button id="close" class="plain" type="button" aria-label="Close preview">✕</button></div>
+      <div class="row bar"><b id="range"></b><span class="copies"><button id="copynames" class="mini" type="button">Copy all names</button><button id="copyall" class="mini" type="button"></button></span></div>
+      <div id="list"></div>
+    </div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let data = null;
+const COLORS = ['#0288d1','#5c6bc0','#8d6e63','#512da8','#c2410c','#0097a7','#33691e','#7b1fa2','#f4511e','#78909c'];
+const color = name => COLORS[[...name].reduce((a, c) => a + c.codePointAt(0), 0) % COLORS.length];
+const longDate = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const proxy = url => url ? '/img?url=' + encodeURIComponent(url) : '';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+async function copy(text, btn) {
+  const old = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied ✓'; }
+  catch (e) { btn.textContent = 'Copy failed'; }
+  setTimeout(() => btn.textContent = old, 1500);
+}
+
+// Preview hamesha desktop chaudai par banta hai, phir screen ke hisaab se chhota hota hai
+function fit() {
+  const w = $('results').clientWidth;
+  if (w) $('preview').style.zoom = Math.min(1, w / 520);
+}
+addEventListener('resize', fit);
+
+function show() {
+  const n = data.reviews.length, f = data.filters;
+  $('count').textContent = n;
+  $('chips').replaceChildren(...[data.package, longDate(data.date), f.rating ? f.rating + ' star' : 'All ratings',
+    f.keywords || 'No keyword filter'].map(t => el('span', '', t)));
+  $('appname').textContent = data.title;
+  $('appicon').hidden = !data.icon; if (data.icon) $('appicon').src = proxy(data.icon);
+  $('range').textContent = 'Comments 1–' + n;
+  $('copyall').textContent = 'Copy all ' + n + ' comments';
+  $('list').replaceChildren(...data.reviews.map(r => {
+    const item = el('div', 'review'), who = el('div', 'who'), av = el('span', 'avatar');
+    av.style.background = color(r.name);
+    if (r.avatar) {
+      const img = el('img'); img.loading = 'lazy'; img.alt = ''; img.src = proxy(r.avatar);
+      img.onerror = () => av.textContent = [...r.name][0];
+      av.append(img);
+    } else av.textContent = [...r.name][0];
+    who.append(av, el('span', '', r.name), el('span', 'dot3', '⋮'));
+    const rate = el('div');
+    rate.append(el('span', 'stars-g', '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)), el('span', 'muted', longDate(r.date)));
+    const help = el('div', 'helpful'), btn = el('button', 'mini', 'Copy');
+    btn.type = 'button'; btn.onclick = () => copy(r.text, btn);
+    const nameBtn = el('button', 'mini', 'Copy name'), acts = el('span', 'acts');
+    nameBtn.type = 'button'; nameBtn.onclick = () => copy(r.name, nameBtn);
+    acts.append(nameBtn, btn);
+    help.append(el('span', '', 'Did you find this helpful?'), el('em', '', 'Yes'), el('em', '', 'No'), acts);
+    item.append(who, rate, el('p', '', r.text), help);
+    return item;
+  }));
+  $('preview').hidden = false;
+  $('results').hidden = !n;
+  fit();
+}
+
+// Excel sheet: har review ek row mein
+$('sheet').onclick = () => {
+  const rows = [['App name', 'Package ID', 'User name', 'Rating', 'Date', 'Comment'],
+    ...data.reviews.map(r => [data.title, data.package, r.name, r.rating, r.date, r.text])];
+  try {
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [24, 26, 22, 8, 12, 80].map(wch => ({ wch }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Reviews');
+    XLSX.writeFile(wb, data.title.replace(/[^\p{L}\p{N}-]+/gu, '_') + '_' + data.date + '.xlsx');
+  } catch (e) {
+    $('status').textContent = 'Could not create the sheet. Please try again.';
+  }
+};
+
+$('copyall').onclick = () => copy(data.reviews.map(r => r.text).join('\n\n'), $('copyall'));
+$('copynames').onclick = () => copy(data.reviews.map(r => r.name).join('\n'), $('copynames'));
+$('close').onclick = () => $('preview').hidden = true;
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('go').disabled = true; data = null;
+  $('results').hidden = true; $('status').textContent = ''; $('go').classList.add('busy');
+  try {
+    const res = await fetch('/reviews', { method: 'POST', body: new FormData($('f')) });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error);
+    data = json;
+    show();
+    if (!data.reviews.length) $('status').textContent = 'No reviews found.';
+  } catch (err) {
+    $('status').textContent = err.message || 'Something went wrong. Please try again.';
+  }
+  $('go').classList.remove('busy'); $('go').disabled = false;
+});
+
+// PDF canvas par banti hai, website preview jaise design mein.
+const W = 924, H = 1307, M = 77, S = 2, BOTTOM = H - 70;
+const font = (size, weight = 400) => `${weight} ${size}px 'Plus Jakarta Sans', sans-serif`;
+const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter() : null;
+const chars = s => seg ? Array.from(seg.segment(s), x => x.segment) : Array.from(s);
+const loadImg = url => new Promise(ok => {
+  if (!url) return ok(null);
+  const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = proxy(url);
+});
+
+function wrap(ctx, text) {
+  const out = [], max = W - 2 * M;
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const word of para.split(' ')) {
+      const test = line ? line + ' ' + word : word;
+      if (ctx.measureText(test).width <= max) { line = test; continue; }
+      if (line) out.push(line);
+      line = '';
+      for (const c of chars(word)) {
+        if (ctx.measureText(line + c).width > max) { out.push(line); line = ''; }
+        line += c;
+      }
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+async function makePdf() {
+  await Promise.all([400, 700].map(w => document.fonts.load(font(16, w))));
+  const pdf = new jspdf.jsPDF({ unit: 'pt', format: 'a4', compress: true });
+  const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S;
+  const ctx = cv.getContext('2d');
+  let y, pages = 0;
+
+  const text = (t, x, ty, f, c) => { ctx.font = f; ctx.fillStyle = c; ctx.textBaseline = 'middle'; ctx.fillText(t, x, ty); };
+  const rule = ry => { ctx.fillStyle = '#ececf0'; ctx.fillRect(M, ry, W - 2 * M, 1); };
+  const box = (x, by, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, by); ctx.arcTo(x + w, by, x + w, by + h, r); ctx.arcTo(x + w, by + h, x, by + h, r); ctx.arcTo(x, by + h, x, by, r); ctx.arcTo(x, by, x + w, by, r); ctx.closePath(); };
+  const picture = (img, x, iy, size, r) => { ctx.save(); box(x, iy, size, size, r); ctx.clip(); ctx.drawImage(img, x, iy, size, size); ctx.restore(); };
+  const clear = () => { ctx.setTransform(S, 0, 0, S, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); y = 60; };
+  const flush = async () => {
+    if (pages++) pdf.addPage();
+    pdf.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 595.28, 841.89, undefined, 'FAST');
+    await new Promise(r => setTimeout(r));
+    clear();
+  };
+
+  clear();
+  const icon = await loadImg(data.icon);
+  if (icon) picture(icon, M, 75, 41, 9);
+  const tx = icon ? M + 56 : M;
+  text(data.title, tx, 86, font(19, 700), '#202124');
+  text('Ratings and reviews', tx, 109, font(14), '#5f6368');
+  rule(136); y = 156;
+
+  for (const r of data.reviews) {
+    ctx.font = font(16);
+    const lines = wrap(ctx, r.text);
+    if (y + 145 + Math.min(lines.length, 3) * 24 > BOTTOM) await flush();
+    const avatar = await loadImg(r.avatar);
+    if (avatar) picture(avatar, M, y, 33, 16.5);
+    else {
+      ctx.fillStyle = color(r.name); box(M, y, 33, 33, 16.5); ctx.fill();
+      ctx.textAlign = 'center'; text([...r.name][0].toUpperCase(), M + 16.5, y + 17, font(17), '#fff'); ctx.textAlign = 'left';
+    }
+    text(r.name, M + 44, y + 17, font(17), '#202124');
+    text('⋮', W - M - 8, y + 17, font(18, 700), '#5f6368');
+    for (let i = 0; i < 5; i++) text(i < r.rating ? '★' : '☆', 89 + i * 26, y + 48, font(15), '#01875f');
+    text(longDate(r.date), 216, y + 48, font(14), '#5f6368');
+    y += 75;
+    for (const l of lines) {
+      if (y + 24 > BOTTOM) await flush();
+      text(l, M, y, font(16), '#3c4043'); y += 24;
+    }
+    if (y + 60 > BOTTOM) await flush();
+    text('Did you find this helpful?', M, y + 14, font(14), '#5f6368');
+    ctx.strokeStyle = '#dadce0';
+    for (const [label, x] of [['Yes', 257], ['No', 324]]) {
+      box(x, y, 55, 25, 12.5); ctx.stroke();
+      ctx.textAlign = 'center'; text(label, x + 27.5, y + 13, font(13), '#3c4043'); ctx.textAlign = 'left';
+    }
+    rule(y + 46); y += 66;
+  }
+  if (y + 30 > BOTTOM) await flush();
+  ctx.textAlign = 'center'; text('Play Store Review Report', W / 2, y + 8, font(14), '#9aa0c0'); ctx.textAlign = 'left';
+  await flush();
+  return pdf;
+}
+
+$('pdf').addEventListener('click', async () => {
+  const icon = $('pdf').querySelector('i'), label = $('pdf').querySelector('span');
+  $('pdf').disabled = true; $('status').textContent = '';
+  icon.className = 'fa-solid fa-spinner spin'; label.textContent = '';
+  try {
+    const pdf = await makePdf();
+    const form = document.createElement('form');
+    form.method = 'POST'; form.action = '/download-pdf';
+    const name = data.title + '_' + data.date.split('-').reverse().join('-');
+    for (const [k, v] of [['data', pdf.output('datauristring')], ['name', name]]) {
+      const i = document.createElement('input');
+      i.type = 'hidden'; i.name = k; i.value = v; form.append(i);
+    }
+    document.body.append(form); form.submit(); form.remove();
+  } catch (err) {
+    $('status').textContent = 'Could not create the PDF: ' + err.message;
+  }
+  icon.className = 'fa-solid fa-file-pdf'; label.textContent = 'Save PDF';
+  $('pdf').disabled = false;
+});
+</script>
+<script>
+(() => {
+  const btn = document.getElementById('theme'), root = document.documentElement;
+  const apply = dark => {
+    root.classList.toggle('dark', dark);
+    btn.textContent = dark ? '☀️' : '🌙';
+    btn.setAttribute('aria-label', dark ? 'Light mode' : 'Dark mode');
+  };
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  apply(saved === 'dark');
+  btn.onclick = () => {
+    const dark = !root.classList.contains('dark');
+    apply(dark);
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+  };
+})();
+</script>
+</body>
+</html>
